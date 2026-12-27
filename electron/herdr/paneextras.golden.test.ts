@@ -3,7 +3,7 @@
  * setPaneExtras; core-ids.ts HerdrCoreIds;
  * server-go/internal/herdr/paneextras.go, coreids.go): every case in
  * testdata/paneextras-cases.json run step by step against a service whose
- * transcript, screen, agy, OpenCode, Grok, turn title, last use and held pi
+ * transcript, screen, agy, OpenCode, Grok, permissions, turn title, last use and held pi
  * readers are stubs answering from the case's `env` (a `set` step changes
  * it), with the shared sleeping.json in a temp folder, a sandbox HOME, a
  * mocked clock, and herdr-core's hello and machine.list answered by a fake
@@ -18,21 +18,6 @@ import path from 'path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { HerdrCoreIds } from './core-ids';
 import { HerdrService } from './index';
-
-const stub = vi.hoisted(() => ({
-    oc: (_cwd: string, _since: number): string | null => null,
-    grok: (_cwd: string, _since: number): string | null => null,
-}));
-
-vi.mock('./opencode-history', async importOriginal => ({
-    ...(await importOriginal<typeof import('./opencode-history')>()),
-    opencodeSessionFor: (cwd: string, since: number) => stub.oc(cwd, since),
-}));
-
-vi.mock('./grok-history', async importOriginal => ({
-    ...(await importOriginal<typeof import('./grok-history')>()),
-    grokSessionFor: (cwd: string, since: number) => stub.grok(cwd, since),
-}));
 
 const TESTDATA = path.join(__dirname, '..', '..', 'server-go', 'internal', 'herdr', 'testdata');
 const GOLDEN = path.join(TESTDATA, 'paneextras-golden.jsonl');
@@ -144,14 +129,17 @@ async function runCase(c: Json, dir: string): Promise<unknown> {
         rec(['grokSince', id, agent ?? null]);
         return env.grokSince?.[id] ?? 0;
     };
-    stub.oc = (cwd, since) => {
+    s.resolveOpencodeSession = (_id: string, cwd: string, _title: string, since: number) => {
         rec(['ocSession', cwd, since]);
         return env.oc?.[cwd] ?? null;
     };
-    stub.grok = (cwd, since) => {
+    s.resolveGrokSession = (_id: string, cwd: string, since: number) => {
         rec(['grokSession', cwd, since]);
         return env.grok?.[cwd] ?? null;
     };
+    s.panePermissionMode = (id: string) => env.permissionMode?.[id];
+    // PaneExtras in the Go fixture has no health reader.
+    s.paneHealthOf = () => ({ limit: null, disc: null, bareShell: false });
     s.remoteAddress = (id: string) => {
         rec(['remote', id]);
         return has('remote', id) ? id.slice(3) : null;
