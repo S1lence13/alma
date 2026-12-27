@@ -317,6 +317,45 @@ func TestPlpToolbarButton(t *testing.T) {
 	}
 }
 
+func TestPlpBrowserStatusBarSocket(t *testing.T) {
+	var host api.BrPlHost
+	if err := json.Unmarshal([]byte(`{"version":2,"socket":"/ws/plugins","statusBar":{"items":[]}}`), &host); err != nil {
+		t.Fatal(err)
+	}
+	if host.SocketPath(true) != "" || host.SocketPath(false) != "/ws/plugins" {
+		t.Fatal("a browser must not use the desktop socket on an older server")
+	}
+	if err := json.Unmarshal([]byte(`{"statusBar":{"socket":"/ws/plugins?statusBarOnly=1"}}`), &host); err != nil {
+		t.Fatal(err)
+	}
+	if host.SocketPath(true) != "/ws/plugins?statusBarOnly=1" || host.SocketPath(false) != "/ws/plugins" {
+		t.Fatal("expected separate browser and desktop sockets")
+	}
+}
+
+func TestPlpBrowserStatusBarReconnect(t *testing.T) {
+	a, _ := dockAnimApp(t)
+	ch := &brPlChannel{statusOnly: true}
+	st := a.w8()
+	st.actCur, st.actIDs = "t1", []string{"t1"}
+	a.brPlConnected(ch)
+	if st.actCur != "t1" {
+		t.Fatal("the initial connection triggered a second activation")
+	}
+	a.brPlConnected(ch)
+	if st.actCur != "" || len(st.actIDs) != 0 {
+		t.Fatal("a reconnect must reactivate the open threads")
+	}
+	t.Cleanup(func() { qwPlSetStatusBar(nil) })
+	a.brPlHandle(a.ctx, ch, plpEvent("plugin_statusbar_update", map[string]any{"items": []map[string]any{
+		{"id": "p:button", "kind": "button", "visible": true, "command": "p:open"},
+		{"id": "p:speed", "text": "161.7 tok/s", "visible": true, "command": "p:stats", "color": "#abc"},
+	}}))
+	if len(qwPlItems) != 1 || qwPlItems[0].Command != "" || qwPlItems[0].Color != ui.Hex("#abc") {
+		t.Fatalf("expected read-only status text: %+v", qwPlItems)
+	}
+}
+
 func TestPlpStatusBarTextColor(t *testing.T) {
 	a, tt := dockAnimApp(t)
 	t.Cleanup(func() { qwPlSetStatusBar(nil) })

@@ -444,6 +444,8 @@ statusItem.dispose();
 
 Changing `color` updates visible text immediately. An omitted or invalid color uses the theme. Icons keep their theme color.
 
+The Web UI shows status text and its color in read-only mode. Toolbar buttons and click commands are available on desktop.
+
 **Example: With Command**
 
 ```typescript

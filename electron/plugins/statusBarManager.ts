@@ -1,3 +1,4 @@
+import type { WebSocket } from 'ws';
 import { BrowserWindow, ipcMain } from '../headless/electron-shim';
 import { currentHookThread, runForThread } from './hooks';
 import { requireSVG } from './icon';
@@ -76,6 +77,7 @@ export interface ToolbarButton extends Disposable {
 
 class StatusBarManager {
     private items: Map<string, StatusBarItemState> = new Map();
+    private viewers = new Set<WebSocket>();
     private itemCounter = 0;
     /** Toolbar buttons' onClick, by the command their item carries. */
     private clicks: Map<string, (event: { threadId?: string }) => unknown> = new Map();
@@ -256,9 +258,28 @@ class StatusBarManager {
         if (removed) this.broadcastUpdate();
     }
 
-    /**
-     * Broadcast status bar update to all windows
-     */
+    /** Browser tabs can read status text without becoming hosts for desktop prompts and panels. */
+    attachViewer(ws: WebSocket): void {
+        this.viewers.add(ws);
+        ws.on('close', () => this.viewers.delete(ws));
+        ws.on('error', () => this.viewers.delete(ws));
+        this.sendToViewers(this.getVisibleItems(), [ws]);
+    }
+
+    private sendToViewers(items: StatusBarItemState[], viewers: Iterable<WebSocket>): void {
+        const text = items.filter(i => i.kind !== 'button' && i.text).map(i => ({ ...i, command: undefined }));
+        const frame = JSON.stringify({ type: 'plugin_statusbar_update', data: { items: text } });
+        for (const ws of viewers) {
+            if (ws.readyState !== ws.OPEN) continue;
+            try {
+                ws.send(frame);
+            } catch {
+                this.viewers.delete(ws);
+            }
+        }
+    }
+
+    /** Broadcast status bar updates to all windows. */
     broadcastUpdate(): void {
         const items = this.getVisibleItems();
         const windows = BrowserWindow.getAllWindows();
@@ -270,6 +291,7 @@ class StatusBarManager {
         }
         // The native client (alma-server's /ws/plugins host channel).
         sendToPluginUIHost('plugin_statusbar_update', { items });
+        if (this.viewers.size) this.sendToViewers(items, this.viewers);
     }
 
     /**
