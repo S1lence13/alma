@@ -140,8 +140,10 @@ func BuildToday(runs, approvals []*jsonx.Object, rg TodayRange) TodayResult {
 		if _, ok := in(at); !ok {
 			continue
 		}
-		// A manual stop is stored as failed. Even a folded row gets a failure badge from that status.
-		if r.Val("stopped") == true {
+		// generation_stopped in a dispatch's own thread suppresses the report without setting stopped.
+		threadStop := str(r, "kind") == "dispatch" && status == "failed" && str(r, "error") == "Stopped" && str(r, "reportSkipReason") == "suppressed"
+		// Even a folded row gets a failure badge from the stored status.
+		if r.Val("stopped") == true || threadStop {
 			status = "skipped"
 		}
 		o := jsonx.NewObject()

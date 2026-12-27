@@ -117,6 +117,29 @@ describe('personal today', () => {
         expect([y.attention.length, y.items.map(r => r.id), y.running]).toEqual([0, ['old'], 0]);
     });
 
+    it('recognizes a dispatch stopped in its own thread without hiding a reported error with the same text', () => {
+        const run: BackgroundRun = {
+            id: 'stop',
+            title: 'Draft',
+            kind: 'dispatch',
+            source: 'dispatch',
+            status: 'failed',
+            error: 'Stopped',
+            costUsd: 0,
+            startedAt: now.toISOString(),
+        };
+        const res = buildToday(
+            [
+                { ...run, reportStatus: 'skipped', reportSkipReason: 'suppressed' },
+                { ...run, id: 'fail', reportStatus: 'delivered' },
+            ],
+            [],
+            parseTodayRange(undefined, 1, 0, now)!
+        );
+        expect(res.attention.map(r => r.id)).toEqual(['fail']);
+        expect(res.quiet).toMatchObject([{ id: 'stop', status: 'skipped' }]);
+    });
+
     it('points rows at the main conversation and its files', () => {
         const m = (id: string, role: string, text: string, files: unknown[], at: string) =>
             todayMessageOf({

@@ -238,12 +238,14 @@ export function buildToday(runs: BackgroundRun[], approvals: Approval[], rg: Tod
         }
         const at = r.completedAt || r.startedAt;
         if (!inRange(at, rg)) continue;
+        // generation_stopped in a dispatch's own thread suppresses the report without setting stopped.
+        const threadStop = r.kind === 'dispatch' && r.status === 'failed' && r.error === 'Stopped' && r.reportSkipReason === 'suppressed';
         const row: TodayRow = strip({
             id: r.id,
             kind: r.kind,
             title: r.title,
             // A manual stop is stored as failed. Even a folded row gets a failure badge from that status.
-            status: r.stopped ? 'skipped' : r.status,
+            status: r.stopped || threadStop ? 'skipped' : r.status,
             summary: '',
             at,
             startedAt: r.startedAt,

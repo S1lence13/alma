@@ -123,6 +123,22 @@ func TestBuildToday(t *testing.T) {
 	}
 }
 
+func TestTodayDispatchStoppedInThread(t *testing.T) {
+	tz := 0
+	rg, _ := ParseTodayRange("", 1, &tz, time.Date(2026, 11, 25, 12, 0, 0, 0, time.UTC))
+	runs := objs(t, `[
+		{"id":"stop","kind":"dispatch","status":"failed","startedAt":"2026-11-25T10:00:00.000Z","error":"Stopped","reportStatus":"skipped","reportSkipReason":"suppressed"},
+		{"id":"fail","kind":"dispatch","status":"failed","startedAt":"2026-11-25T10:00:00.000Z","error":"Stopped","reportStatus":"delivered"}
+	]`)
+	res := BuildToday(runs, nil, rg)
+	if got := ids(res.Attention); len(got) != 1 || got[0] != "fail" {
+		t.Fatalf("attention %v", got)
+	}
+	if got := ids(res.Quiet); len(got) != 1 || got[0] != "stop" || str(res.Quiet[0], "status") != "skipped" {
+		t.Fatalf("quiet %v", got)
+	}
+}
+
 func TestEnrichToday(t *testing.T) {
 	db, err := store.Open(filepath.Join(t.TempDir(), "a.db"))
 	if err != nil {
