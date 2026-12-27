@@ -22,6 +22,7 @@ type BrPlStatusItem struct {
 	ID        string `json:"id"`
 	PluginID  string `json:"pluginId"`
 	Text      string `json:"text"`
+	Color     string `json:"color,omitempty"`
 	Tooltip   string `json:"tooltip,omitempty"`
 	Command   string `json:"command,omitempty"`
 	Alignment string `json:"alignment"`

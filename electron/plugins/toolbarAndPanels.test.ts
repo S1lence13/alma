@@ -37,6 +37,30 @@ afterEach(() => {
 
 const item = (id: string) => statusBarManager.getVisibleItems().find(i => i.id === id);
 
+describe('status bar text color', () => {
+    it('sends live color changes and the current color on reconnect, then restores the theme', () => {
+        const c = client();
+        const status = statusBarManager.createItem('p', { id: 'speed' });
+        status.text = '161.7 tok/s';
+        status.show();
+        const latest = () => c.frames.at(-1)!.data.items[0];
+        expect(latest()).not.toHaveProperty('color');
+
+        status.color = '#00FF41';
+        expect(latest()).toMatchObject({ id: 'p:speed', text: '161.7 tok/s', color: '#00FF41' });
+        const hello = client().frames.find(f => f.type === 'plugin_statusbar_update');
+        expect(hello?.data.items[0].color).toBe('#00FF41');
+
+        status.color = '#abc';
+        expect(latest().color).toBe('#abc');
+        status.color = undefined;
+        expect(latest()).not.toHaveProperty('color');
+        status.color = '#00FF41';
+        status.color = '#zzzzzz';
+        expect(latest()).not.toHaveProperty('color');
+    });
+});
+
 describe('toolbar buttons', () => {
     it('shows at once, and a click reaches onClick with its conversation', async () => {
         const seen: unknown[] = [];

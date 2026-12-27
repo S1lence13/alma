@@ -317,6 +317,36 @@ func TestPlpToolbarButton(t *testing.T) {
 	}
 }
 
+func TestPlpStatusBarTextColor(t *testing.T) {
+	a, tt := dockAnimApp(t)
+	t.Cleanup(func() { qwPlSetStatusBar(nil) })
+	ch := &brPlChannel{shown: map[string]bool{}}
+	item := map[string]any{"id": "p:speed", "pluginId": "p", "text": "161.7 tok/s", "visible": true, "icon": plpTestSVG}
+	show := func() *image.RGBA {
+		a.brPlHandle(a.ctx, ch, plpEvent("plugin_statusbar_update", map[string]any{"items": []any{item}}))
+		plpSettle(tt)
+		return tt.Image()
+	}
+	plain := show()
+	tx, ok := tt.Find("161.7 tok/s")
+	if !ok {
+		t.Fatal("missing status text")
+	}
+	item["color"] = "#00FF41"
+	colored := show()
+	if !rectPixelsDiffer(plain, colored, tx, 1) {
+		t.Fatal("setting the status text color did not change the text")
+	}
+	icon := ui.Rect{X: tx.X - 15, Y: tx.Y, W: 11, H: tx.H}
+	if rectPixelsDiffer(plain, colored, icon, 1) {
+		t.Fatal("the text color changed the icon")
+	}
+	item["color"] = "#zzzzzz"
+	if rectPixelsDiffer(plain, show(), tx, 1) {
+		t.Fatal("invalid color did not restore the theme")
+	}
+}
+
 func plpInk(img *image.RGBA, r ui.Rect) bool {
 	bg := img.RGBAAt(int(r.X)+1, int(r.Y)+1)
 	n := 0

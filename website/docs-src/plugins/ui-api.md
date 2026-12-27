@@ -411,6 +411,7 @@ interface StatusBarItemOptions {
 
 interface StatusBarItem extends Disposable {
     text: string;
+    color?: string; // Text color: #RGB or #RRGGBB
     icon?: string;  // SVG markup, drawn before the text
     tooltip?: string;
     command?: string;
@@ -429,15 +430,19 @@ const statusItem = ui.createStatusBarItem({
 });
 
 statusItem.text = 'Ready';
+statusItem.color = '#00FF41';
 statusItem.tooltip = 'My Plugin is active';
 statusItem.show();
 
 // Update later
 statusItem.text = 'Processing...';
+statusItem.color = undefined; // Restore the theme's text color
 
 // Clean up when done
 statusItem.dispose();
 ```
+
+Changing `color` updates visible text immediately. An omitted or invalid color uses the theme. Icons keep their theme color.
 
 **Example: With Command**
 

@@ -177,8 +177,9 @@ func (a *App) brPlHandle(ctx context.Context, ch *brPlChannel, ev api.Event) {
 		}
 		items := make([]qwPlStatusItem, 0, len(d.Items))
 		for _, it := range d.Items {
+			color, _ := tcColor(it.Color)
 			items = append(items, qwPlStatusItem{
-				ID: it.ID, PluginID: it.PluginID, Text: it.Text, Tooltip: it.Tooltip,
+				ID: it.ID, PluginID: it.PluginID, Text: it.Text, Color: color, Tooltip: it.Tooltip,
 				Command: it.Command, Alignment: it.Alignment, Priority: it.Priority, Visible: it.Visible, ThreadID: it.ThreadID,
 				Icon: it.Icon, Button: it.Kind == "button",
 			})

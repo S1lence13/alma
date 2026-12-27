@@ -18,6 +18,7 @@ export interface StatusBarItemState {
     id: string;
     pluginId: string;
     text: string;
+    color?: string;
     tooltip?: string;
     command?: string;
     alignment: 'left' | 'right';
@@ -37,6 +38,8 @@ export interface StatusBarItemState {
 
 export interface StatusBarItem {
     text: string;
+    /** Text only: #RGB or #RRGGBB. Set to undefined to follow the theme. */
+    color?: string;
     /** SVG markup; `currentColor` follows the theme. */
     icon?: string;
     tooltip?: string;
@@ -104,6 +107,15 @@ class StatusBarManager {
             set text(value: string) {
                 state.text = value;
                 state.threadId = currentHookThread();
+                statusBarManager.broadcastUpdate();
+            },
+            get color() {
+                return state.color;
+            },
+            set color(value: string | undefined) {
+                const color = typeof value === 'string' && /^#(?:[0-9a-f]{3}){1,2}$/i.test(value) ? value : undefined;
+                if (state.color === color) return;
+                state.color = color;
                 statusBarManager.broadcastUpdate();
             },
             get icon() {
