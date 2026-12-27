@@ -463,8 +463,8 @@ const SendSkill = "---\n" +
 	"\n" +
 	"- Use the file's absolute path, quoted. Any file type works; pictures can\n" +
 	"  go with `alma send photo`, which shows the picture itself.\n" +
-	"- Send each file with its own command. Afterwards, tell the user in a line\n" +
-	"  what you sent; there is no need to repeat the path.\n" +
+	"- Send each file with its own command. The CLI checks the file locally.\n" +
+	"  Only claim the user saw the card if they confirm it. No need to repeat the path.\n" +
 	"- If `alma` is not found, run `~/.local/bin/alma` instead.\n" +
 	"- Do not mail the file, upload it to a file host, or open it in Finder to\n" +
 	"  deliver it: `alma send file` is how the user receives files here.\n" +

@@ -32,8 +32,8 @@ describe('actual CLI GUI document delivery routing', () => {
         await new Promise<void>(resolve => server.close(() => resolve()));
         await fs.rm(dir, { recursive: true, force: true });
     });
-    const cli = (type: string, target: string[] = [], env: Record<string, string> = {}) =>
-        run(process.execPath, [path.resolve('bin/alma'), 'send', type, ...target, filename, 'test return'], {
+    const cli = (type: string, target: string[] = [], env: Record<string, string> = {}, file = filename) =>
+        run(process.execPath, [path.resolve('bin/alma'), 'send', type, ...target, file, 'test return'], {
             env: {
                 ...process.env,
                 ALMA_API_URL: base,
@@ -45,6 +45,22 @@ describe('actual CLI GUI document delivery routing', () => {
             },
         });
 
+    it('only confirms local validation in a Herdr pane without a delivery target', async () => {
+        const env = { HERDR_PANE_ID: 'missing-pane', ALMA_THREAD_ID: '', ALMA_TURN_FILE: '' };
+        const count = requests.length;
+        const file = await cli('file', [], env);
+        expect(file.stdout.trim()).toBe(`File validated locally. Chat display unconfirmed — ${filename}`);
+        const page = path.join(dir, 'my chart.html');
+        await fs.writeFile(page, '<p>Chart</p>');
+        const widget = await cli('widget', [], env, page);
+        expect(widget.stdout.trim()).toBe(`Widget validated locally. Chat display unconfirmed — ${page}`);
+        await expect(cli('file', [], env, path.join(dir, 'missing.pdf'))).rejects.toMatchObject({
+            code: 1,
+            stderr: expect.stringContaining('File not found'),
+        });
+        expect(requests).toHaveLength(count);
+    });
+
     it.each(['file', 'document', 'doc'])('routes %s originals to current GUI thread and carries live ownership', async type => {
         const { stdout } = await cli(type);
         expect(stdout).toContain(`Sent ${type} to thread gui-thread`);
@@ -53,6 +69,12 @@ describe('actual CLI GUI document delivery routing', () => {
             body: { filePath: filename, caption: 'test return', messageId: 'live', toolCallId: 'tool' },
         });
     });
+    it('keeps confirmed thread delivery when a Herdr pane is also present', async () => {
+        const { stdout } = await cli('file', [], { HERDR_PANE_ID: 'pane' });
+        expect(stdout).toContain('Sent file to thread gui-thread');
+        expect(requests.at(-1)?.url).toBe('/api/threads/gui-thread/send-document');
+    });
+
     it('explicit thread overrides a channel environment without leaking files externally', async () => {
         await cli('file', ['--thread', 'other-gui'], { ALMA_CHAT_ID: 'external-chat' });
         expect(requests.at(-1)).toEqual({ url: '/api/threads/other-gui/send-document', body: { filePath: filename, caption: 'test return' } });

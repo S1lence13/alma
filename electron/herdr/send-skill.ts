@@ -33,8 +33,8 @@ alma send file "/absolute/path/to/report.pdf" "optional caption"
 
 - Use the file's absolute path, quoted. Any file type works; pictures can
   go with \`alma send photo\`, which shows the picture itself.
-- Send each file with its own command. Afterwards, tell the user in a line
-  what you sent; there is no need to repeat the path.
+- Send each file with its own command. The CLI checks the file locally.
+  Only claim the user saw the card if they confirm it. No need to repeat the path.
 - If \`alma\` is not found, run \`~/.local/bin/alma\` instead.
 - Do not mail the file, upload it to a file host, or open it in Finder to
   deliver it: \`alma send file\` is how the user receives files here.
