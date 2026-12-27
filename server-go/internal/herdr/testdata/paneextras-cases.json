@@ -19,6 +19,23 @@
    ]
   },
   {
+   "name": "an observed permission mode alone decorates the pane",
+   "env": {
+    "permissionMode": {
+     "p1": "auto"
+    }
+   },
+   "steps": [
+    {
+     "pane": {
+      "pane_id": "p1",
+      "agent": "claude",
+      "agent_status": "idle"
+     }
+    }
+   ]
+  },
+  {
    "name": "shell pane adds nothing",
    "steps": [
     {
