@@ -140,6 +140,10 @@ func BuildToday(runs, approvals []*jsonx.Object, rg TodayRange) TodayResult {
 		if _, ok := in(at); !ok {
 			continue
 		}
+		// A manual stop is stored as failed. Even a folded row gets a failure badge from that status.
+		if r.Val("stopped") == true {
+			status = "skipped"
+		}
 		o := jsonx.NewObject()
 		o.Set("id", str(r, "id"))
 		o.Set("kind", str(r, "kind"))
@@ -181,7 +185,7 @@ func BuildToday(runs, approvals []*jsonx.Object, rg TodayRange) TodayResult {
 			}
 			o.Set("summary", Gist(s, title, 200))
 			res.Attention = append(res.Attention, o)
-		case status == "skipped", r.Val("stopped") == true, IsQuietRunReply(summary),
+		case status == "skipped", IsQuietRunReply(summary),
 			inbound != nil && str(inbound, "action") == "ignore":
 			o.Set("summary", Gist(summary, title, 200))
 			res.Quiet = append(res.Quiet, o)

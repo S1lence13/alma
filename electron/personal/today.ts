@@ -242,7 +242,8 @@ export function buildToday(runs: BackgroundRun[], approvals: Approval[], rg: Tod
             id: r.id,
             kind: r.kind,
             title: r.title,
-            status: r.status,
+            // A manual stop is stored as failed. Even a folded row gets a failure badge from that status.
+            status: r.stopped ? 'skipped' : r.status,
             summary: '',
             at,
             startedAt: r.startedAt,
@@ -252,7 +253,7 @@ export function buildToday(runs: BackgroundRun[], approvals: Approval[], rg: Tod
             herdrPaneId: r.herdr?.paneId,
             herdrWorkspaceId: r.herdr?.workspaceId,
         });
-        if (r.status === 'failed') {
+        if (row.status === 'failed') {
             // The error in the reader's words is the client's to say:
             // failure and retries say what it was, summary keeps its own.
             const f = readFailure(r.error || r.summary);
@@ -260,11 +261,11 @@ export function buildToday(runs: BackgroundRun[], approvals: Approval[], rg: Tod
             if (f.retries) row.retries = f.retries;
             row.summary = firstLine(f.reason, 200, r.title);
             res.attention.push(row);
-        } else if (r.status === 'waiting') {
+        } else if (row.status === 'waiting') {
             if (waitingOn.has(r.id)) continue; // its approval is the row
             row.summary = gist(r.milestone || r.lastStep, r.title);
             res.attention.push(row);
-        } else if (r.status === 'skipped' || r.stopped || isQuietRunReply(r.summary) || r.inbound?.action === 'ignore') {
+        } else if (row.status === 'skipped' || isQuietRunReply(r.summary) || r.inbound?.action === 'ignore') {
             row.summary = gist(r.summary, r.title);
             res.quiet.push(row);
         } else {
