@@ -2557,6 +2557,7 @@ export function truncate(s: string, n: number): string {
 
 /** A line `alma send file|photo|widget …` prints in a herdr pane (bin/alma). */
 const RE_SENT_LINE = /^✅ Sent .+ to the user: (?:it shows in their Alma chat as a file they can open|their Alma chat draws it as a live widget)\.$/;
+const RE_VALIDATED_LINE = /^(?:File|Widget) validated locally\. Chat display unconfirmed — .+$/;
 
 /**
  * truncate for what a call answered, keeping the lines `alma send` printed
@@ -2564,16 +2565,19 @@ const RE_SENT_LINE = /^✅ Sent .+ to the user: (?:it shows in their Alma chat a
  * end of a long build log was never shown.
  */
 export function truncateResult(s: string, n: number): string {
-    const out = truncate(s, n);
+    let out = truncate(s, n);
     if (out === s) return s;
     const cut = out.length - 2;
     // Half a line says nothing: from its start.
-    const rest = s.slice(s[cut] === '\n' ? cut : s.lastIndexOf('\n', cut - 1) + 1);
-    if (!rest.includes('✅ Sent ')) return out;
+    const start = s[cut] === '\n' ? cut : s.lastIndexOf('\n', cut - 1) + 1;
+    const rest = s.slice(start);
+    if (!rest.includes('✅ Sent ') && !rest.includes(' validated locally.')) return out;
+    // The new format ends with the path. Never leave a shorter path above the complete line.
+    if (RE_VALIDATED_LINE.test(s.slice(start, cut))) out = s.slice(0, Math.max(0, start - 1)) + '\n…';
     const sent = rest
         .split('\n')
         .map((line) => line.replace(/[ \t\r]+$/, ''))
-        .filter((line) => RE_SENT_LINE.test(line));
+        .filter((line) => RE_SENT_LINE.test(line) || RE_VALIDATED_LINE.test(line));
     return [out, ...sent].join('\n');
 }
 

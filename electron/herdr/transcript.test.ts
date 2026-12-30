@@ -16,6 +16,7 @@ import {
     jobIndexSettled,
     settleBackgroundSubagents,
     toolSummary,
+    truncateResult,
     validSessionId,
     type HerdrChatItem,
     userItem,
@@ -39,6 +40,14 @@ afterEach(() => {
 });
 
 describe('HerdrTranscript', () => {
+    it('keeps complete Herdr validation lines past a long tool result, including a cut inside a path', () => {
+        const file = 'File validated locally. Chat display unconfirmed — /tmp/report final.pdf';
+        const widget = 'Widget validated locally. Chat display unconfirmed — /tmp/chart.html';
+        const log = 'x'.repeat(6000);
+        expect(truncateResult(`${log}\n${file}\r\n${widget}\nother: ${file}`, 6000)).toBe(`${log}\n…\n${file}\n${widget}`);
+        expect(truncateResult(`${log}\n${file}`, 6001 + file.indexOf(' final'))).toBe(`${log}\n…\n${file}`);
+    });
+
     it('pairs tool calls with their results and stores images', () => {
         const { transcript, imageDir } = writeTranscript(
             `{"type":"user","uuid":"u0","isMeta":true,"message":{"role":"user","content":"<local-command-caveat>x</local-command-caveat>"}}`,

@@ -122,6 +122,7 @@ func TestSentReadsWhatTheSendPrinted(t *testing.T) {
 				return p
 			}
 			byVar, script, long, half, said, typed := file("赞助方案（12 月版）.pdf"), file("deck.pdf"), file("long.pdf"), file("half.pdf"), file("said.pdf"), file("typed.pdf")
+			validated, widget := file("local report.pdf"), file("chart.html")
 			log := strings.Repeat("rendered a page\n", 1000)
 			calls := []struct {
 				cmd, out string
@@ -132,6 +133,9 @@ func TestSentReadsWhatTheSendPrinted(t *testing.T) {
 				{`make && alma send file "$F"`, log + sentSaid(long) + log, false},
 				{`alma send file "$F" && false`, sentSaid(half), true}, // sent before a later step failed
 				{"grep -rn Sent notes", "notes/a.txt:3:" + sentSaid(said), false},
+				{"bash deliver.sh", log + "File validated locally. Chat display unconfirmed — " + validated + "\r\n", false},
+				{`alma send widget "$W"`, "Widget validated locally. Chat display unconfirmed — " + widget, false},
+				{"grep -rn validated notes", "notes/a.txt:3:File validated locally. Chat display unconfirmed — " + said, false},
 			}
 			lines := ""
 			for i, c := range calls {
@@ -150,7 +154,7 @@ func TestSentReadsWhatTheSendPrinted(t *testing.T) {
 				lines += sentLine(t, map[string]any{"type": "user", "uuid": "u1", "message": map[string]any{"role": "user", "content": sentSaid(typed)}})
 			}
 			write(t, transcript, lines)
-			for _, p := range []string{byVar, script, long, half} {
+			for _, p := range []string{byVar, script, long, half, validated, widget} {
 				want(t, reg, "GET", sentURL("p1", p), "", "", 200)
 			}
 			for _, p := range []string{said, typed} {

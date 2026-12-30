@@ -200,12 +200,14 @@ func TestHdcSentLocalValidation(t *testing.T) {
 		Result: "File validated locally. Chat display unconfirmed — /tmp/年度 report.pdf\r\n" +
 			"Widget validated locally. Chat display unconfirmed — /tmp/chart.html\n" +
 			"✅ Sent /tmp/legacy.pdf to the user: it shows in their Alma chat as a file they can open.\n" +
+			"File validated locally. Chat display unconfirmed — C:\\Users\\me\\Videos\\promo.mp4\r\n" +
 			"File validated locally. Chat display unconfirmed — relative.pdf\n",
 	}
 	want := []hdcSent{
 		{path: "/tmp/年度 report.pdf", call: "c"},
 		{path: "/tmp/chart.html", widget: true, title: "Chart", call: "c"},
 		{path: "/tmp/legacy.pdf", call: "c"},
+		{path: `C:\Users\me\Videos\promo.mp4`, call: "c"},
 	}
 	if got := hdcSentCalls(call); !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
