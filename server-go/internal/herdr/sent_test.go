@@ -123,6 +123,11 @@ func TestSentReadsWhatTheSendPrinted(t *testing.T) {
 			}
 			byVar, script, long, half, said, typed := file("赞助方案（12 月版）.pdf"), file("deck.pdf"), file("long.pdf"), file("half.pdf"), file("said.pdf"), file("typed.pdf")
 			validated, widget := file("local report.pdf"), file("chart.html")
+			// The 6000-unit transcript cut falls inside the emoji. The shorter
+			// path also exists, but only the complete video may be served.
+			short, video := file("preview"), file("preview🎬 final.mp4")
+			const validation = "File validated locally. Chat display unconfirmed — "
+			beforeVideo := strings.Repeat("x", 6000-utf16Len(validation+short)-2) + "\n"
 			log := strings.Repeat("rendered a page\n", 1000)
 			calls := []struct {
 				cmd, out string
@@ -133,7 +138,8 @@ func TestSentReadsWhatTheSendPrinted(t *testing.T) {
 				{`make && alma send file "$F"`, log + sentSaid(long) + log, false},
 				{`alma send file "$F" && false`, sentSaid(half), true}, // sent before a later step failed
 				{"grep -rn Sent notes", "notes/a.txt:3:" + sentSaid(said), false},
-				{"bash deliver.sh", log + "File validated locally. Chat display unconfirmed — " + validated + "\r\n", false},
+				{"bash deliver.sh", log + validation + validated + "\r\n", false},
+				{`alma send video "$V"`, beforeVideo + validation + video + "\n", false},
 				{`alma send widget "$W"`, "Widget validated locally. Chat display unconfirmed — " + widget, false},
 				{"grep -rn validated notes", "notes/a.txt:3:File validated locally. Chat display unconfirmed — " + said, false},
 			}
@@ -154,10 +160,10 @@ func TestSentReadsWhatTheSendPrinted(t *testing.T) {
 				lines += sentLine(t, map[string]any{"type": "user", "uuid": "u1", "message": map[string]any{"role": "user", "content": sentSaid(typed)}})
 			}
 			write(t, transcript, lines)
-			for _, p := range []string{byVar, script, long, half, validated, widget} {
+			for _, p := range []string{byVar, script, long, half, validated, widget, video} {
 				want(t, reg, "GET", sentURL("p1", p), "", "", 200)
 			}
-			for _, p := range []string{said, typed} {
+			for _, p := range []string{said, typed, short} {
 				want(t, reg, "GET", sentURL("p1", p), "", "", 404)
 			}
 		})

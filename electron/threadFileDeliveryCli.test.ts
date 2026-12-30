@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { truncateResult } from './herdr/transcript';
 
 const run = promisify(execFile);
 describe('actual CLI GUI document delivery routing', () => {
@@ -59,6 +60,17 @@ describe('actual CLI GUI document delivery routing', () => {
             stderr: expect.stringContaining('File not found'),
         });
         expect(requests).toHaveLength(count);
+    });
+
+    it('preserves a Herdr video path when the transcript limit falls inside its filename', async () => {
+        const video = path.join(dir, 'preview🎬 final.mp4');
+        await fs.writeFile(video, 'video');
+        const { stdout } = await cli('video', [], { HERDR_PANE_ID: 'pane', ALMA_THREAD_ID: '', ALMA_TURN_FILE: '' }, video);
+        const line = `File validated locally. Chat display unconfirmed — ${video}`;
+        expect(stdout.trim()).toBe(line);
+        // A remote build log can run into the 6000-character cut halfway through the emoji.
+        const log = 'x'.repeat(6000 - line.indexOf('🎬') - 2);
+        expect(truncateResult(`${log}\n${stdout}`, 6000)).toBe(`${log}\n…\n${line}`);
     });
 
     it.each(['file', 'document', 'doc'])('routes %s originals to current GUI thread and carries live ownership', async type => {
