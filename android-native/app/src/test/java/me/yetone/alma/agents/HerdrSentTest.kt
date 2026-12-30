@@ -1,5 +1,7 @@
 package me.yetone.alma.agents
 
+import me.yetone.alma.chat.ChatFileParts
+import me.yetone.alma.networking.AlmaApi
 import me.yetone.alma.support.JsonValue
 import me.yetone.alma.support.L10n
 import org.junit.Assert.assertEquals
@@ -38,6 +40,22 @@ class HerdrSentTest {
             HerdrSent.sends("alma send widget \"/tmp/w/sales.html\" Q3 sales && alma send file /tmp/r.pdf"),
         )
         assertEquals(listOf("/tmp/w/chart.html"), HerdrSent.files("alma send widget '/tmp/w/chart.html'"))
+    }
+
+    /** Where the command's output goes is no part of the widget's title. */
+    @Test fun titleWithoutRedirections() {
+        for ((cmd, title) in listOf(
+            """alma send widget "/tmp/demo.html" "交互预览标题" 2>&1""" to "交互预览标题",
+            """alma send widget /tmp/demo.html Q3 sales >/dev/null 2>&1""" to "Q3 sales",
+            """alma send widget /tmp/demo.html Q3 sales > /tmp/out.log""" to "Q3 sales",
+            """alma send widget /tmp/demo.html Q3 sales &>>/tmp/out.log && echo ok""" to "Q3 sales",
+            """alma send widget /tmp/demo.html Q3 sales 2>&1 | tail -1""" to "Q3 sales",
+            """alma send widget /tmp/demo.html Q3 sales &""" to "Q3 sales",
+            """2>/dev/null alma send widget /tmp/demo.html Top 10 </dev/null""" to "Top 10",
+            """alma send widget /tmp/demo.html "A > B & C < D" "2">&1""" to "A > B & C < D 2",
+        )) {
+            assertEquals(cmd, listOf(HerdrSent.Sent("/tmp/demo.html", true, title)), HerdrSent.sends(cmd))
+        }
     }
 
     @Test fun shellWords() {
@@ -93,6 +111,10 @@ class HerdrSentTest {
         assertEquals("/api/herdr/sent?pane=p%201&path=/Users/me/a%20b.pdf", HerdrSent.url("p 1", "/Users/me/a b.pdf"))
         assertEquals("/api/herdr/sent?pane=p1&path=~/Downloads/r.pdf", HerdrSent.url("p1", "~/Downloads/r.pdf"))
         assertEquals("报告 (v2).pdf", HerdrSent.name("/Users/me/out/报告 (v2).pdf"))
+        assertEquals("r.pdf", HerdrSent.name("""C:\Users\me\r.pdf"""))
+        val videoRoute = HerdrSent.url("hc:t1kc", "/tmp/breeze_ref/promo_A.mp4")
+        assertEquals(true, ChatFileParts.isVideo(HerdrSent.name("/tmp/breeze_ref/promo_A.mp4"), null))
+        assertEquals(videoRoute, AlmaApi.backendImagePath(videoRoute))
         assertEquals(true, HerdrSent.isImage("/tmp/x.PNG"))
         assertEquals(false, HerdrSent.isImage("/tmp/x.pdf"))
         assertEquals("Update Alma on your computer to do this from here.", HerdrSent.failure(404, "Route not found"))

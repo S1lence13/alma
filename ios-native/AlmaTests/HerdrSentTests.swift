@@ -35,6 +35,22 @@ final class HerdrSentTests: XCTestCase {
         XCTAssertEqual(HerdrSent.files(command: "alma send widget '/tmp/w/chart.html'"), ["/tmp/w/chart.html"])
     }
 
+    /// Where the command's output goes is no part of the widget's title.
+    func testTitleWithoutRedirections() {
+        for (cmd, title) in [
+            (#"alma send widget "/tmp/demo.html" "交互预览标题" 2>&1"#, "交互预览标题"),
+            (#"alma send widget /tmp/demo.html Q3 sales >/dev/null 2>&1"#, "Q3 sales"),
+            (#"alma send widget /tmp/demo.html Q3 sales > /tmp/out.log"#, "Q3 sales"),
+            (#"alma send widget /tmp/demo.html Q3 sales &>>/tmp/out.log && echo ok"#, "Q3 sales"),
+            (#"alma send widget /tmp/demo.html Q3 sales 2>&1 | tail -1"#, "Q3 sales"),
+            (#"alma send widget /tmp/demo.html Q3 sales &"#, "Q3 sales"),
+            (#"2>/dev/null alma send widget /tmp/demo.html Top 10 </dev/null"#, "Top 10"),
+            (#"alma send widget /tmp/demo.html "A > B & C < D" "2">&1"#, "A > B & C < D 2"),
+        ] {
+            XCTAssertEqual(HerdrSent.sends(command: cmd), [HerdrSent.Sent(path: "/tmp/demo.html", widget: true, title: title)], cmd)
+        }
+    }
+
     func testShellWords() {
         XCTAssertEqual(HerdrSent.shellWords(#"a "b \"c\" \$d \e" 'f\g'"#), ["a", #"b "c" $d \e"#, #"f\g"#])
         XCTAssertEqual(HerdrSent.shellWords("a&&b||c;d|e&f\ng"), ["a", "&&", "b", "||", "c", ";", "d", "|", "e", "&", "f", ";", "g"])
@@ -95,5 +111,9 @@ final class HerdrSentTests: XCTestCase {
         XCTAssertEqual(items.first { $0.name == "path" }?.value, "~/out/C++ & co=1.pdf")
         XCTAssertEqual(HerdrSent.name("/Users/me/out/报告.pdf"), "报告.pdf")
         XCTAssertEqual(HerdrSent.name(#"C:\Users\me\r.pdf"#), "r.pdf")
+        let videoPath = "/tmp/breeze_ref/promo_A.mp4"
+        XCTAssertTrue(ChatFilePart.isVideoName(HerdrSent.name(videoPath)))
+        let videoRoute = HerdrSent.url(pane: "hc:t1kc", path: videoPath)
+        XCTAssertEqual(AlmaAPI.backendImagePath(for: videoRoute), videoRoute)
     }
 }
