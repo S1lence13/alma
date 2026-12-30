@@ -369,18 +369,16 @@ describe('a long transcript', () => {
 
     it('is read in the background, never all on the request: the chip waits, the sleep sweep waits for it', async () => {
         const file = path.join(dir, 's.jsonl');
-        // ofWhole uses the wall clock, so the goal must still be fresh when it finishes.
-        const start = Date.now() - 60_000;
-        const lines: unknown[] = [goal(start, { met: false, sentinel: true, condition: 'ship it' })];
-        for (let i = 0; i < 2600; i++) lines.push(filler(start + i)); // ~10 MB, over what is read at once
+        const lines: unknown[] = [goal(T0, { met: false, sentinel: true, condition: 'ship it' })];
+        for (let i = 0; i < 2600; i++) lines.push(filler(T0 + i)); // ~10 MB, over what is read at once
         write(file, lines);
         const scan = new OngoingScan();
-        expect(scan.of('claude', file, 's')).toBeNull(); // still reading
-        expect(await scan.ofWhole('claude', file, 's')).toBe('goal');
-        expect(scan.of('claude', file, 's')).toBe('goal');
+        expect(scan.of('claude', file, 's', T0 + 60_000)).toBeNull(); // still reading
+        expect(await scan.ofWhole('claude', file, 's', T0 + 60_000)).toBe('goal');
+        expect(scan.of('claude', file, 's', T0 + 60_000)).toBe('goal');
         // What is written next is read at once again.
-        write(file, [goal(start + 5000, { met: true, condition: 'ship it' })], true);
-        expect(scan.of('claude', file, 's')).toBeNull();
+        write(file, [goal(T0 + 5000, { met: true, condition: 'ship it' })], true);
+        expect(scan.of('claude', file, 's', T0 + 60_000)).toBeNull();
     });
 
     it('is begun about a lookback before its last line, at a line start', () => {
