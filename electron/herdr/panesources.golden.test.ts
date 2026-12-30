@@ -138,7 +138,7 @@ async function runCase(c: Json, dir: string): Promise<unknown> {
     };
     s.core = c.core ? { agentProcesses: () => new Map() } : null;
     s.coreIds = null;
-    // Match PaneSourcesOptions in the Go fixture: no PermissionMode or EnableHealth.
+    // Read files and screens of their own, and have tests of their own.
     s.panePermissionMode = () => undefined;
     s.paneHealthOf = () => ({ limit: null, disc: null, bareShell: false });
     s.claudeConfigDirsNow = () => {

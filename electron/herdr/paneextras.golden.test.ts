@@ -3,7 +3,7 @@
  * setPaneExtras; core-ids.ts HerdrCoreIds;
  * server-go/internal/herdr/paneextras.go, coreids.go): every case in
  * testdata/paneextras-cases.json run step by step against a service whose
- * transcript, screen, agy, OpenCode, Grok, permissions, turn title, last use and held pi
+ * transcript, screen, agy, OpenCode, Grok, turn title, last use and held pi
  * readers are stubs answering from the case's `env` (a `set` step changes
  * it), with the shared sleeping.json in a temp folder, a sandbox HOME, a
  * mocked clock, and herdr-core's hello and machine.list answered by a fake
@@ -137,9 +137,6 @@ async function runCase(c: Json, dir: string): Promise<unknown> {
         rec(['grokSession', cwd, since]);
         return env.grok?.[cwd] ?? null;
     };
-    s.panePermissionMode = (id: string) => env.permissionMode?.[id];
-    // PaneExtras in the Go fixture has no health reader.
-    s.paneHealthOf = () => ({ limit: null, disc: null, bareShell: false });
     s.remoteAddress = (id: string) => {
         rec(['remote', id]);
         return has('remote', id) ? id.slice(3) : null;
@@ -157,6 +154,8 @@ async function runCase(c: Json, dir: string): Promise<unknown> {
         return has('piRuns', id);
     };
     s.piGoalGoesOn = (id: string) => has('piGoal', id);
+    s.panePermissionMode = (id: string) => env.perm?.[id];
+    s.paneHealthOf = () => ({ limit: null, disc: null, bareShell: false });
     s.subagentsRunning = (id: string) => has('subagents', id);
     s.sessionTitle = () => null;
     s.paneTurns.get = (id: string, session: string | null | undefined) => {
