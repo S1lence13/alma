@@ -28,11 +28,15 @@ func (a *App) sidebar(c *ui.Context, p *theme.Palette, op float32) {
 		a.sbProjectCard(c, p, op)
 	case "gtd":
 		a.sbGtdCard(c, p, op)
+	case "smart":
+		a.sbSmartCard(c, p, op)
 	default:
 		a.sbSimpleCard(c, p, op)
 	}
 	if a.sidebarShown {
 		a.hdsMergeOverlays(c, p) // the merged agents' menu and dialogs (hds_merge.go)
+	} else {
+		a.hdsDialogsAlone(c, p) // hds_dialogs.go
 	}
 }
 
@@ -52,7 +56,6 @@ func (a *App) sbSimpleCard(c *ui.Context, p *theme.Palette, op float32) {
 		// The h-12 drag strip; the button cluster floats over it (sbChrome).
 		ui.Box(c).Height(39).Shrink(0).DragWindow()
 		if !collapsed {
-			a.rcHostBar(c, p, 0) // whose chat: this computer or another (rc_host.go)
 			a.hdsToggle(c, p, 0) // Alma/Herdr (hds_toggle.go)
 		}
 		a.threadListView(c, p, collapsed)
@@ -79,23 +82,37 @@ func (a *App) sbFooterPad(c *ui.Context, p *theme.Palette, border ui.Color, pad 
 	row.Children(func() {
 		more := a.palMoreButton(c, p) // menus_more.go
 		a.palMoreMenu(c, p, more)
-		a.sxSettingsChip(c, p) // SettingsWindowChip ml-1 (sx_sidebar.go)
-		a.ux28Pill(c, p)       // ux28_snooze.go: Snoozed N
-		a.bgRunPill(c, p)      // ux_bg_runs.go: Background N
-		a.ux38Pill(c, p)       // ux38_archive.go: Archived N
-		a.ux49Dialog(c, p)     // ux49_custom_snooze.go: Snooze until
-		a.ux54Dialog(c, p)     // ux54_pr_checkout.go: Check out pull request
-		a.ux42Filter(c, p)     // ux42_scope_picker.go: filter by project
-		if a.sidebarMode == "project" {
-			a.sbmoProjUpdateBadge(c, p) // ProjectSidebar's rounded-full Update Badge
-		} else if sbUpdateBadgeButton != nil {
-			sbUpdateBadgeButton(a, c, p) // the Update Badge, right after More
+		a.sxSettingsChip(c, p)           // SettingsWindowChip ml-1 (sx_sidebar.go)
+		a.ux28Pill(c, p)                 // ux28_snooze.go: Snoozed N
+		a.bgRunPill(c, p)                // ux_bg_runs.go: Background N
+		a.ux38Pill(c, p)                 // ux38_archive.go: Archived N
+		a.ux49Dialog(c, p)               // ux49_custom_snooze.go: Snooze until
+		a.ux54Dialog(c, p)               // ux54_pr_checkout.go: Check out pull request
+		a.ux42Filter(c, p)               // ux42_scope_picker.go: filter by project
+		if a.cvUpdateBadgeButton(c, p) { // the update, an icon after More
+			f.need += 4.875 + iconBtn
+			f.icons += 4.875 + iconBtn
+		}
+		host, hosts := a.rcFootHost() // sb_foot_computer.go
+		q, w := a.quotaHere(), row.LayoutBounds().W
+		taken := f.taken() - 6.5 // the figures bring their own air (quotaMarkPad)
+		if hosts {
+			taken -= 3.25           // its button has air of its own too
+			f.need += host.width(c) // by its whole name, or the labels come and go with it
+			a.footHostYield(c, &host, q, w-taken)
+			f.icons += host.width(c)
+			taken += host.width(c)
 		}
 		ui.Spacer(c)
-		a.quotaMarks(c, p, a.quotaHere(), row.LayoutBounds().W, f.taken()) // quota_glance.go
-		a.pjCrystalDock(c, p)                                              // CrystalDock ml-auto mr-1, then PluginUpdatesBadge
-		ui.Box(c).Width(3.25).Shrink(0)
+		a.quotaMarks(c, p, q, w, taken) // quota_glance.go
+		a.pjCrystalDock(c, p)           // CrystalDock ml-auto mr-1, then PluginUpdatesBadge
+		if !hosts {
+			ui.Box(c).Width(3.25).Shrink(0)
+		}
 		a.sbmoPluginBadge(c, p)
+		if hosts {
+			a.rcFootComputer(c, p, host) // whose chat: this computer or another
+		}
 	})
 	f.end(a, c)
 }
@@ -460,9 +477,10 @@ func (a *App) threadRow(c *ui.Context, p *theme.Palette, t *api.Thread, collapse
 				// the list cut them off. Its basis is its text's width, not
 				// Grow's 0, so a narrow row shortens the project tag before
 				// the title.
+				wt, fg := a.sbTitleFace(p, id, active || sideActive, a.threadUnread(id), fg)
 				tt := ui.Text(c, m1TitleText(c, id, title)).Grow(1).MinWidth(0).TextAlign(ui.Start).MaxLines(1).Ellipsis("…").
-					FontSize(mgText).LineHeight(lhSm).FontWeight(sbRowWeight(active || sideActive)).TextColor(fg)
-				if w, _ := c.MeasureText(0, ui.Span{Text: title, Size: mgText, Weight: sbRowWeight(active || sideActive)}); w > 0 {
+					FontSize(mgText).LineHeight(lhSm).FontWeight(wt).TextColor(fg)
+				if w, _ := c.MeasureText(0, ui.Span{Text: title, Size: mgText, Weight: wt}); w > 0 {
 					tt.Basis(w)
 				}
 				m1TitleDecorate(c, p, tt, id, title, false, false)                      // m1_title.go: thinking shimmer, typewriter caret
@@ -589,10 +607,7 @@ func (a *App) deleteButton(c *ui.Context, p *theme.Palette, id string) bool {
 	}
 	var b ui.Element
 	if armed {
-		// Armed, it is the destructive text button (mgBtn), small.
-		confirm := i18n.T("common.confirmDelete", "Click again to confirm")
-		b = mgBtn(c.Key("sbDel"), p, btnOpt{V: btnDestructive, Sm: true, Icon: luTrash2, Label: i18n.T("common.delete", "Delete")}).
-			Shrink(0).Label(confirm).Tooltip(confirm)
+		b = sbArmedDelete(c, p)
 	} else {
 		b = ui.ButtonBase(c.Key("sbDel")).Height(22).Radius(radiusMd).AlignItems(ui.Center).Justify(ui.Center).Shrink(0)
 	}
@@ -627,6 +642,36 @@ func (a *App) deleteButton(c *ui.Context, p *theme.Palette, id string) bool {
 	c.After(3 * time.Second)
 	return true
 }
+
+// sbArmedDelete is the armed "Delete" at a list row's end: a small pill
+// with the same air (4 to 5) over, under and after it in a 28 to 30 high
+// row. mgBtn's small button is 26 high and set in the title's size: it
+// filled the row from edge to edge. What takes the click is 22 high, as
+// the × it stands in for, so the second click lands where the first did.
+func sbArmedDelete(c *ui.Context, p *theme.Palette) ui.Element {
+	confirm := i18n.T("common.confirmDelete", "Click again to confirm")
+	b := ui.ButtonBase(c.Key("sbDel")).Height(22).AlignItems(ui.Center).Shrink(0).Label(confirm).Tooltip(confirm)
+	hovered, down := b.Hovered(), b.Pressed()
+	return b.Children(func() {
+		pill := ui.Row(c.Key("pill")).Height(sbArmedH).Padding(0, 7).Radius(sbArmedRadius).AlignItems(ui.Center)
+		bg, fg := p.Destructive.Alpha(0.12), p.Destructive // --red-soft
+		if hovered {
+			bg = p.Destructive.Alpha(0.17)
+		}
+		pill.Background(bg)
+		fg = w3Button(pill, btnDestructive, hovered, down, fg) // w3_retro.go
+		mgPress(pill, .96, down)
+		pill.Transition(colorFade(hoverDuration))
+		pill.Children(func() {
+			ui.Text(c, i18n.T("common.delete", "Delete")).FontSize(mgTextLabel).LineHeight(1.3).FontWeight(500).TextColor(fg).NoWrap()
+		})
+	})
+}
+
+const (
+	sbArmedH      = 20
+	sbArmedRadius = 5
+)
 
 // selectBar heads the list in Select Mode (mb-2 px-1): "N selected", the
 // destructive ghost Delete, and X to leave.
