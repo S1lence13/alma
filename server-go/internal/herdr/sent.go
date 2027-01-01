@@ -413,7 +413,7 @@ func SentFiles(cmd string) []string {
 			if a == "&&" || a == "||" || a == ";" || a == "|" || a == "&" {
 				break
 			}
-			if a == "--chat" || a == "--thread" || a == "--text" {
+			if a == "--chat" || a == "--thread" || a == "--text" || a == "--caption" {
 				j++
 				continue
 			}

@@ -46,6 +46,11 @@ describe('HerdrTranscript', () => {
         const log = 'x'.repeat(6000);
         expect(truncateResult(`${log}\n${file}\r\n${widget}\nother: ${file}`, 6000)).toBe(`${log}\n…\n${file}\n${widget}`);
         expect(truncateResult(`${log}\n${file}`, 6001 + file.indexOf(' final'))).toBe(`${log}\n…\n${file}`);
+        const caption = 'Caption: Q3 sales';
+        const result = `${log}\n${file}\n${caption}\n${widget}\n\nCaption: unrelated`;
+        for (const cut of [result.indexOf(' final'), result.indexOf('\nCaption:'), result.indexOf('sales')]) {
+            expect(truncateResult(result, cut)).toBe(`${log}\n…\n${file}\n${caption}\n${widget}`);
+        }
     });
 
     it('pairs tool calls with their results and stores images', () => {

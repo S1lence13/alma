@@ -458,11 +458,14 @@ const SendSkill = "---\n" +
 	"chat, on this computer or on their phone. To hand them a file, run:\n" +
 	"\n" +
 	"```bash\n" +
-	"alma send file \"/absolute/path/to/report.pdf\" \"optional caption\"\n" +
+	"alma send file \"/absolute/path/to/report.pdf\" \"Q3 sales by region, with the two outliers explained\"\n" +
 	"```\n" +
 	"\n" +
 	"- Use the file's absolute path, quoted. Any file type works; pictures can\n" +
 	"  go with `alma send photo`, which shows the picture itself.\n" +
+	"- Say what the file is in the caption: one short sentence in the user's\n" +
+	"  language, such as what is in it or what changed since the last one. It\n" +
+	"  shows with the file in the chat, so don't write only the file's name.\n" +
 	"- Send each file with its own command. The CLI checks the file locally.\n" +
 	"  Only claim the user saw the card if they confirm it. No need to repeat the path.\n" +
 	"- If `alma` is not found, run `~/.local/bin/alma` instead.\n" +

@@ -49,12 +49,12 @@ describe('actual CLI GUI document delivery routing', () => {
     it('only confirms local validation in a Herdr pane without a delivery target', async () => {
         const env = { HERDR_PANE_ID: 'missing-pane', ALMA_THREAD_ID: '', ALMA_TURN_FILE: '' };
         const count = requests.length;
-        const file = await cli('file', [], env);
+        const file = await cli('file', ['--caption', ''], env);
         expect(file.stdout.trim()).toBe(`File validated locally. Chat display unconfirmed — ${filename}`);
         const page = path.join(dir, 'my chart.html');
         await fs.writeFile(page, '<p>Chart</p>');
         const widget = await cli('widget', [], env, page);
-        expect(widget.stdout.trim()).toBe(`Widget validated locally. Chat display unconfirmed — ${page}`);
+        expect(widget.stdout.trim()).toBe(`Widget validated locally. Chat display unconfirmed — ${page}\nCaption: test return`);
         await expect(cli('file', [], env, path.join(dir, 'missing.pdf'))).rejects.toMatchObject({
             code: 1,
             stderr: expect.stringContaining('File not found'),
@@ -66,7 +66,7 @@ describe('actual CLI GUI document delivery routing', () => {
         const video = path.join(dir, 'preview🎬 final.mp4');
         await fs.writeFile(video, 'video');
         const { stdout } = await cli('video', [], { HERDR_PANE_ID: 'pane', ALMA_THREAD_ID: '', ALMA_TURN_FILE: '' }, video);
-        const line = `File validated locally. Chat display unconfirmed — ${video}`;
+        const line = `File validated locally. Chat display unconfirmed — ${video}\nCaption: test return`;
         expect(stdout.trim()).toBe(line);
         // A remote build log can run into the 6000-character cut halfway through the emoji.
         const log = 'x'.repeat(6000 - line.indexOf('🎬') - 2);
@@ -87,6 +87,23 @@ describe('actual CLI GUI document delivery routing', () => {
         expect(requests.at(-1)?.url).toBe('/api/threads/gui-thread/send-document');
     });
 
+    it('takes the caption as a flag too', async () => {
+        await cli('file', ['--caption', 'the plan, final']);
+        expect(requests.at(-1)?.body).toMatchObject({ filePath: filename, caption: 'the plan, final' });
+    });
+    it('prints the caption under the line that names the file in a herdr pane', async () => {
+        const count = requests.length;
+        const pane = { HERDR_ENV: '1', HERDR_PANE_ID: 'w1:p1', ALMA_THREAD_ID: '', ALMA_MESSAGE_ID: '', ALMA_TOOL_CALL_ID: '' };
+        const said = `File validated locally. Chat display unconfirmed — ${filename}`;
+        expect((await cli('file', [], pane)).stdout).toBe(`${said}\nCaption: test return\n`);
+        // On one line whatever it was given, and no line for none.
+        expect((await cli('file', ['--caption', '  two\n  lines '], pane)).stdout).toBe(`${said}\nCaption: two lines\n`);
+        expect((await cli('file', ['--caption', ' '], pane)).stdout).toBe(`${said}\n`);
+        const page = path.join(dir, 'sales.html');
+        await fs.writeFile(page, '<p>1</p>');
+        expect((await cli('widget', [page, 'Q3'], pane)).stdout).toBe(`Widget validated locally. Chat display unconfirmed — ${page}\nCaption: Q3 ${filename} test return\n`);
+        expect(requests.length).toBe(count);
+    });
     it('explicit thread overrides a channel environment without leaking files externally', async () => {
         await cli('file', ['--thread', 'other-gui'], { ALMA_CHAT_ID: 'external-chat' });
         expect(requests.at(-1)).toEqual({ url: '/api/threads/other-gui/send-document', body: { filePath: filename, caption: 'test return' } });
